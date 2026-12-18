@@ -1,0 +1,20 @@
+---
+import SeriesDetailView from '@/views/SeriesDetailView.astro';
+import { SERIES_LIST } from '@/config/series';
+import { getLocalizedCollection } from '@/utils/content';
+
+export async function getStaticPaths() {
+  const posts = await getLocalizedCollection('writing', 'zh');
+  return SERIES_LIST.map((series) => ({
+    params: { slug: series.slug },
+    props: {
+      series,
+      posts: posts.filter((p) => p.entry.data.series === series.slug),
+    },
+  }));
+}
+
+const { series, posts } = Astro.props;
+---
+
+<SeriesDetailView lang="zh" series={series} posts={posts} />

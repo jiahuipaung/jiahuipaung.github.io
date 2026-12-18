@@ -1,0 +1,125 @@
+---
+import { render } from 'astro:content';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import TableOfContents from '@/components/TableOfContents.astro';
+import GiscusComments from '@/components/GiscusComments.astro';
+import { getSeriesBySlug } from '@/config/series';
+import type { Lang } from '@/i18n/ui';
+import { formatDate, getUI, localePath } from '@/i18n/utils';
+import type { LocalizedItem } from '@/utils/content';
+
+interface Props {
+  lang: Lang;
+  item: LocalizedItem<'writing'>;
+  prev?: LocalizedItem<'writing'>;
+  next?: LocalizedItem<'writing'>;
+}
+
+const { lang, item, prev, next } = Astro.props;
+const ui = getUI(lang);
+const d = item.entry.data;
+const series = d.series ? getSeriesBySlug(d.series) : undefined;
+const { Content, headings } = await render(item.entry);
+const originalHref = localePath(item.sourceLang, `/writing/${item.slug}`);
+---
+
+<BaseLayout
+  lang={lang}
+  title={d.title}
+  description={d.excerpt}
+  article={true}
+  wide={true}
+  indexable={!item.isFallback}
+  canonicalOverride={item.isFallback ? originalHref : undefined}
+>
+  <div class="mb-6 flex flex-wrap items-center justify-between gap-2 font-mono text-xs text-[var(--ink-muted)]">
+    <a href={localePath(lang, '/writing')} class="hover:text-[var(--ink)]">
+      ← {ui.writing.backToWriting}
+    </a>
+    {
+      series && (
+        <a
+          href={localePath(lang, `/writing/series/${series.slug}`)}
+          class="hover:text-[var(--accent)]"
+        >
+          {series.title[lang]}
+        </a>
+      )
+    }
+  </div>
+
+  <header class="max-w-3xl border-b border-[var(--border)] pb-6">
+    <h1 class="text-2xl font-semibold leading-snug tracking-tight text-[var(--ink)] sm:text-3xl">
+      {d.title}
+    </h1>
+    <div class="mt-3 flex flex-wrap items-center gap-3 font-mono text-xs text-[var(--ink-muted)]">
+      <time datetime={d.date.toISOString()}>{formatDate(d.date, lang)}</time>
+      <span>·</span>
+      <span>{item.readingMinutes} {ui.writing.minRead}</span>
+      {d.tags.length > 0 && (
+        <>
+          <span>·</span>
+          <span>{d.tags.map((t) => `#${t}`).join(' ')}</span>
+        </>
+      )}
+    </div>
+  </header>
+
+  {
+    item.isFallback && (
+      <div class="mt-5 flex max-w-3xl flex-wrap items-center justify-between gap-2 rounded border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5 text-xs text-[var(--ink-secondary)]">
+        <span>{ui.writing.fallbackNotice}</span>
+        <a href={originalHref} class="font-mono text-[var(--accent)] hover:underline">
+          {ui.writing.switchToOriginal} →
+        </a>
+      </div>
+    )
+  }
+
+  <div class="mt-8 grid gap-10 lg:grid-cols-[minmax(0,1fr)_200px]">
+    <div class="min-w-0">
+      <article lang={item.sourceLang === 'zh' ? 'zh-CN' : 'en'} class="prose-blueprint">
+        <Content />
+      </article>
+
+      {
+        (prev || next) && (
+          <nav
+            aria-label="Adjacent posts"
+            class="mt-12 grid gap-4 border-t border-[var(--border)] pt-6 text-sm sm:grid-cols-2"
+          >
+            {prev ? (
+              <a
+                href={localePath(lang, `/writing/${prev.slug}`)}
+                class="min-w-0 transition-colors hover:text-[var(--accent)]"
+              >
+                <span class="block font-mono text-xs text-[var(--ink-muted)]">
+                  ← {ui.writing.prevPost}
+                </span>
+                <span class="mt-1 block break-words font-medium">{prev.entry.data.title}</span>
+              </a>
+            ) : (
+              <div />
+            )}
+
+            {next && (
+              <a
+                href={localePath(lang, `/writing/${next.slug}`)}
+                class="min-w-0 text-right transition-colors hover:text-[var(--accent)]"
+              >
+                <span class="block font-mono text-xs text-[var(--ink-muted)]">
+                  {ui.writing.nextPost} →
+                </span>
+                <span class="mt-1 block break-words font-medium">{next.entry.data.title}</span>
+              </a>
+            )}
+          </nav>
+        )
+      }
+
+      <GiscusComments lang={lang} />
+    </div>
+
+    <TableOfContents headings={headings} title={ui.writing.tocTitle} />
+  </div>
+</BaseLayout>

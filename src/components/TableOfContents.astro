@@ -1,0 +1,97 @@
+---
+import type { MarkdownHeading } from 'astro';
+
+interface Props {
+  headings: MarkdownHeading[];
+  title: string;
+}
+
+const { headings, title } = Astro.props;
+const filtered = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
+---
+
+{
+  filtered.length > 0 && (
+    <aside aria-label={title} class="hidden lg:block">
+      <div class="sticky top-24 max-h-[calc(100vh-8rem)] overflow-y-auto border-l border-[var(--border)] pl-4 pr-2">
+        <p class="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--ink-muted)]">
+          {title}
+        </p>
+        <ul class="mt-3 space-y-2 text-xs leading-relaxed">
+          {filtered.map((h) => (
+            <li class:list={[h.depth === 3 && 'pl-3']}>
+              <a
+                href={`#${h.slug}`}
+                data-toc-link={h.slug}
+                class="block break-words text-[var(--ink-muted)] transition-colors hover:text-[var(--ink)]"
+              >
+                {h.text}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </aside>
+  )
+}
+
+<script>
+  const links = Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-toc-link]'));
+  if (links.length > 0) {
+    const headings = links
+      .map((link) => {
+        const id = link.getAttribute('data-toc-link');
+        return id ? document.getElementById(id) : null;
+      })
+      .filter((el): el is HTMLElement => Boolean(el));
+
+    let currentId = '';
+    const setActive = (id: string) => {
+      if (!id || id === currentId) return;
+      currentId = id;
+      links.forEach((link) => {
+        const active = link.getAttribute('data-toc-link') === id;
+        link.classList.toggle('text-[var(--accent)]', active);
+        link.classList.toggle('font-medium', active);
+        link.classList.toggle('text-[var(--ink-muted)]', !active);
+        if (active) {
+          link.scrollIntoView({ block: 'nearest' });
+        }
+      });
+    };
+
+    const updateActiveHeading = () => {
+      if (headings.length === 0) return;
+      const nearBottom =
+        window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 24;
+      if (nearBottom) {
+        setActive(headings[headings.length - 1].id);
+        return;
+      }
+
+      let activeHeading = headings[0];
+      for (const h of headings) {
+        if (h.getBoundingClientRect().top <= 116) {
+          activeHeading = h;
+        } else {
+          break;
+        }
+      }
+      setActive(activeHeading.id);
+    };
+
+    let ticking = false;
+    const onScroll = () => {
+      if (ticking) return;
+      ticking = true;
+      window.requestAnimationFrame(() => {
+        updateActiveHeading();
+        ticking = false;
+      });
+    };
+
+    updateActiveHeading();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
+  }
+</script>

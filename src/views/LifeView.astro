@@ -1,0 +1,71 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { READING_SHELF } from '@/config/life';
+import type { Lang } from '@/i18n/ui';
+import { formatDate, getUI, localePath } from '@/i18n/utils';
+import { getLocalizedCollection } from '@/utils/content';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const ui = getUI(lang);
+const essays = await getLocalizedCollection('life', lang);
+---
+
+<BaseLayout lang={lang} title={ui.life.title}>
+  <h1 class="text-2xl font-semibold tracking-tight text-[var(--ink)]">{ui.life.title}</h1>
+
+  <section class="mt-8 border-t border-[var(--border)] pt-8">
+    <h2 class="text-sm font-semibold text-[var(--ink)]">{ui.life.essaysTitle}</h2>
+    {
+      essays.length === 0 ? (
+        <p class="mt-4 font-mono text-xs text-[var(--ink-muted)]">{ui.life.emptyEssays}</p>
+      ) : (
+        <ul class="mt-5 space-y-3">
+          {essays.map((item) => {
+            const d = item.entry.data;
+            return (
+              <li class="flex flex-col gap-0.5 sm:flex-row sm:items-baseline sm:gap-5">
+                <time
+                  datetime={d.date.toISOString()}
+                  class="shrink-0 font-mono text-xs text-[var(--ink-muted)]"
+                >
+                  {formatDate(d.date, lang)}
+                </time>
+                <a
+                  href={localePath(lang, `/life/${item.slug}`)}
+                  class="text-[15px] text-[var(--ink)] transition-colors hover:text-[var(--accent)]"
+                >
+                  {d.title}
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+      )
+    }
+  </section>
+
+  {
+    READING_SHELF.length > 0 && (
+      <section class="mt-12 border-t border-[var(--border)] pt-8">
+        <h2 class="text-sm font-semibold text-[var(--ink)]">{ui.life.shelfTitle}</h2>
+        <ul class="mt-5 space-y-4">
+          {READING_SHELF.map((item) => (
+            <li>
+              <div class="flex flex-wrap items-baseline justify-between gap-2">
+                <span class="text-sm font-medium text-[var(--ink)]">{item.title[lang]}</span>
+                <span class="font-mono text-xs text-[var(--ink-muted)]">
+                  {ui.life.kindMap[item.kind]} · {ui.life.statusMap[item.status]}
+                </span>
+              </div>
+              <p class="mt-1 text-xs text-[var(--ink-secondary)]">{item.note[lang]}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )
+  }
+</BaseLayout>

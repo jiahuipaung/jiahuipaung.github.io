@@ -1,0 +1,193 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { SITE } from '@/config/site';
+import { EDUCATION, EXPERIENCE, OPEN_SOURCE, TECH_STACK } from '@/config/experience';
+import type { Lang } from '@/i18n/ui';
+import { getUI } from '@/i18n/utils';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const ui = getUI(lang);
+---
+
+<BaseLayout lang={lang} title={ui.about.title}>
+  <h1 class="text-2xl font-semibold tracking-tight text-[var(--ink)]">
+    {SITE.name[lang]}
+  </h1>
+  <p class="mt-2 font-mono text-xs text-[var(--ink-muted)]">{SITE.tagline[lang]}</p>
+
+  <!-- Concise personal bio (inspired by namiai.tech/about) -->
+  <section class="mt-6 text-[15px] leading-[1.8] text-[var(--ink-secondary)]">
+    <p>{SITE.aboutBio[lang]}</p>
+  </section>
+
+  <!-- Work & Internships -->
+  <section class="mt-10 border-t border-[var(--border)] pt-8">
+    <h2 class="text-sm font-semibold text-[var(--ink)]">{ui.about.experienceTitle}</h2>
+    <ul class="mt-5 space-y-6">
+      {
+        EXPERIENCE.map((item) => (
+          <li class="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:gap-6">
+            <span class="w-36 shrink-0 font-mono text-xs text-[var(--ink-muted)]">
+              {item.period}
+            </span>
+            <div class="min-w-0 flex-1">
+              <div class="text-sm">
+                <span class="font-medium text-[var(--ink)]">{item.org[lang]}</span>
+                <span class="text-[var(--ink-muted)]"> · </span>
+                <span class="text-[var(--ink-secondary)]">{item.role[lang]}</span>
+                {item.team && (
+                  <span class="ml-1.5 font-mono text-xs text-[var(--ink-muted)]">
+                    ({item.team[lang]})
+                  </span>
+                )}
+              </div>
+              <p class="mt-1.5 text-sm leading-relaxed text-[var(--ink-secondary)]">
+                {item.summary[lang]}
+              </p>
+            </div>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <!-- Education -->
+  <section class="mt-10 border-t border-[var(--border)] pt-8">
+    <h2 class="text-sm font-semibold text-[var(--ink)]">{ui.about.educationTitle}</h2>
+    <ul class="mt-5 space-y-3">
+      {
+        EDUCATION.map((edu) => (
+          <li class="flex flex-col gap-0.5 sm:flex-row sm:items-baseline sm:gap-6">
+            <span class="w-36 shrink-0 font-mono text-xs text-[var(--ink-muted)]">
+              {edu.period}
+            </span>
+            <div class="text-sm">
+              <span class="font-medium text-[var(--ink)]">{edu.school[lang]}</span>
+              <span class="text-[var(--ink-muted)]"> · </span>
+              <span class="text-[var(--ink-secondary)]">{edu.degree[lang]}</span>
+            </div>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <!-- Open Source -->
+  {
+    OPEN_SOURCE.length > 0 && (
+      <section class="mt-10 border-t border-[var(--border)] pt-8">
+        <h2 class="text-sm font-semibold text-[var(--ink)]">{ui.projects.ossTitle}</h2>
+        <ul class="mt-5 space-y-4">
+          {OPEN_SOURCE.map((oss) => (
+            <li>
+              <div class="flex flex-wrap items-baseline justify-between gap-2">
+                <a
+                  href={oss.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="font-mono text-sm font-medium text-[var(--ink)] transition-colors hover:text-[var(--accent)]"
+                >
+                  {oss.repo} ↗
+                </a>
+                <span class="font-mono text-xs text-[var(--ink-muted)]">{oss.language}</span>
+              </div>
+              <p class="mt-1.5 text-sm leading-relaxed text-[var(--ink-secondary)]">
+                {oss.summary[lang]}
+              </p>
+              {oss.links && oss.links.length > 0 && (
+                <div class="mt-2 flex flex-wrap gap-4 font-mono text-xs">
+                  {oss.links.map((l) => (
+                    <a
+                      href={l.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="text-[var(--accent)] hover:underline"
+                    >
+                      {l.label[lang]} ↗
+                    </a>
+                  ))}
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+      </section>
+    )
+  }
+
+  <!-- Tech Stack -->
+  <section class="mt-10 border-t border-[var(--border)] pt-8">
+    <h2 class="text-sm font-semibold text-[var(--ink)]">{ui.about.stackTitle}</h2>
+    <dl class="mt-4 space-y-2.5 text-sm">
+      {
+        TECH_STACK.map((group) => (
+          <div class="flex flex-col gap-0.5 sm:flex-row sm:items-baseline sm:gap-6">
+            <dt class="w-36 shrink-0 font-mono text-xs text-[var(--ink-muted)]">
+              {group.label[lang]}
+            </dt>
+            <dd class="font-mono text-xs leading-relaxed text-[var(--ink-secondary)]">
+              {group.items.join(' · ')}
+            </dd>
+          </div>
+        ))
+      }
+    </dl>
+  </section>
+
+  <!-- Links -->
+  <section class="mt-10 border-t border-[var(--border)] pt-8">
+    <h2 class="text-sm font-semibold text-[var(--ink)]">{ui.about.linksTitle}</h2>
+    <ul class="mt-4 flex flex-wrap gap-x-5 gap-y-2 font-mono text-xs text-[var(--ink-secondary)]">
+      <li>
+        <a
+          href={SITE.links.github}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="transition-colors hover:text-[var(--accent)]"
+        >
+          GitHub ↗
+        </a>
+      </li>
+      <li>
+        <a
+          href={SITE.links.linkedin}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="transition-colors hover:text-[var(--accent)]"
+        >
+          LinkedIn ↗
+        </a>
+      </li>
+      {
+        SITE.links.email && (
+          <li>
+            <a
+              href={`mailto:${SITE.links.email}`}
+              class="transition-colors hover:text-[var(--accent)]"
+            >
+              {SITE.links.email}
+            </a>
+          </li>
+        )
+      }
+      {
+        SITE.links.resumePdf && (
+          <li>
+            <a
+              href={SITE.links.resumePdf}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="transition-colors hover:text-[var(--accent)]"
+            >
+              {ui.about.downloadResume} ↓
+            </a>
+          </li>
+        )
+      }
+    </ul>
+  </section>
+</BaseLayout>

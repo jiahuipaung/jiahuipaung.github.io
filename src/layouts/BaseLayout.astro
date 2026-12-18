@@ -1,0 +1,268 @@
+---
+import '@/styles/global.css';
+import 'katex/dist/katex.min.css';
+import Header from '@/components/Header.astro';
+import Footer from '@/components/Footer.astro';
+import CommandPalette, { type SearchIndexItem } from '@/components/CommandPalette';
+import { SITE } from '@/config/site';
+import { SERIES_LIST } from '@/config/series';
+import type { Lang } from '@/i18n/ui';
+import { getUI, localePath, normalizePathname, switchLocalePath } from '@/i18n/utils';
+import { getLocalizedCollection } from '@/utils/content';
+
+interface Props {
+  lang: Lang;
+  title?: string;
+  description?: string;
+  article?: boolean;
+  wide?: boolean;
+  indexable?: boolean;
+  noindex?: boolean;
+  canonicalOverride?: string;
+  switchHrefOverride?: string;
+}
+
+const {
+  lang,
+  title,
+  description,
+  article = false,
+  wide = false,
+  indexable = true,
+  noindex = false,
+  canonicalOverride,
+  switchHrefOverride,
+} = Astro.props;
+
+const ui = getUI(lang);
+const pageTitle = title ? `${title} · ${SITE.brand}` : SITE.title[lang];
+const pageDescription = description || SITE.description[lang];
+const baseSite = Astro.site ?? SITE.url;
+const normalizedPath = normalizePathname(Astro.url.pathname);
+const canonicalUrl = new URL(canonicalOverride ?? normalizedPath, baseSite).toString();
+const altZhUrl = new URL(switchLocalePath(normalizedPath, 'zh'), baseSite).toString();
+const altEnUrl = new URL(switchLocalePath(normalizedPath, 'en'), baseSite).toString();
+const switchHref = switchHrefOverride ?? switchLocalePath(normalizedPath, lang === 'zh' ? 'en' : 'zh');
+
+let fallbackIndex: SearchIndexItem[] = [];
+if (import.meta.env.DEV) {
+  const [writingItems, projectItems, lifeItems] = await Promise.all([
+    getLocalizedCollection('writing', lang),
+    getLocalizedCollection('projects', lang),
+    getLocalizedCollection('life', lang),
+  ]);
+
+  fallbackIndex = [
+    ...writingItems.map((item) => ({
+      title: item.entry.data.title,
+      excerpt: item.entry.data.excerpt,
+      url: localePath(lang, `/writing/${item.slug}`),
+      section: 'writing' as const,
+      tags: item.entry.data.tags,
+    })),
+    ...projectItems.map((item) => ({
+      title: item.entry.data.title,
+      excerpt: item.entry.data.tagline,
+      url: localePath(lang, `/projects/${item.slug}`),
+      section: 'projects' as const,
+      tags: item.entry.data.stack,
+    })),
+    ...SERIES_LIST.map((series) => ({
+      title: series.title[lang],
+      excerpt: series.description[lang],
+      url: localePath(lang, `/writing/series/${series.slug}`),
+      section: 'series' as const,
+    })),
+    ...lifeItems.map((item) => ({
+      title: item.entry.data.title,
+      excerpt: item.entry.data.excerpt,
+      url: localePath(lang, `/life/${item.slug}`),
+      section: 'life' as const,
+      tags: item.entry.data.tags,
+    })),
+  ];
+}
+---
+
+<!doctype html>
+<html lang={lang === 'zh' ? 'zh-CN' : 'en'}>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>{pageTitle}</title>
+    <meta name="description" content={pageDescription} />
+    {
+      noindex ? (
+        <meta name="robots" content="noindex, nofollow" />
+      ) : (
+        <>
+          <link rel="canonical" href={canonicalUrl} />
+          <link rel="alternate" hreflang="zh-CN" href={altZhUrl} />
+          <link rel="alternate" hreflang="en" href={altEnUrl} />
+          <link rel="alternate" hreflang="x-default" href={altZhUrl} />
+        </>
+      )
+    }
+    <link rel="alternate" type="application/rss+xml" title={SITE.title[lang]} href="/rss.xml" />
+
+    <meta property="og:type" content={article ? 'article' : 'website'} />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={pageDescription} />
+    {!noindex && <meta property="og:url" content={canonicalUrl} />}
+    <meta property="og:site_name" content={SITE.brand} />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content={pageTitle} />
+    <meta name="twitter:description" content={pageDescription} />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
+    />
+
+    <script is:inline>
+      (function () {
+        try {
+          const saved = localStorage.getItem('theme');
+          const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+          if (saved === 'dark' || (!saved && prefersDark)) {
+            document.documentElement.classList.add('dark');
+          } else {
+            document.documentElement.classList.remove('dark');
+          }
+        } catch {}
+      })();
+    </script>
+  </head>
+
+  <body class="flex min-h-screen flex-col">
+    <Header
+      lang={lang}
+      pathname={normalizedPath}
+      wide={wide}
+      switchHrefOverride={switchHrefOverride}
+    />
+
+    <main
+      class:list={[
+        'mx-auto w-full flex-1 px-5 pt-10 sm:px-6 sm:pt-14',
+        wide ? 'max-w-[960px]' : 'max-w-[720px]',
+      ]}
+      data-pagefind-body={indexable ? '' : undefined}
+    >
+      <slot />
+    </main>
+
+    <Footer lang={lang} wide={wide} />
+
+    <CommandPalette
+      client:idle
+      lang={lang}
+      brand={SITE.brand}
+      switchLangHref={switchHref}
+      githubUrl={SITE.links.github}
+      email={SITE.links.email}
+      fallbackIndex={fallbackIndex}
+    />
+
+    <script
+      is:inline
+      define:vars={{ copyText: ui.writing.copyCode, copiedText: ui.writing.copied }}
+    >
+      (function () {
+        const prose = document.querySelector('.prose-blueprint');
+        if (!prose) return;
+
+        prose.querySelectorAll('pre').forEach((pre) => {
+          const langAttr = pre.getAttribute('data-language');
+          if (langAttr === 'mermaid') return;
+          if (pre.parentElement && pre.parentElement.classList.contains('code-block-wrapper')) {
+            return;
+          }
+
+          const wrapper = document.createElement('div');
+          wrapper.className = 'code-block-wrapper';
+          pre.parentNode?.insertBefore(wrapper, pre);
+          wrapper.appendChild(pre);
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'code-copy-btn';
+          btn.textContent = copyText;
+          btn.addEventListener('click', async () => {
+            const code = pre.querySelector('code')?.textContent || pre.textContent || '';
+            try {
+              await navigator.clipboard.writeText(code);
+              btn.textContent = copiedText;
+              setTimeout(() => {
+                btn.textContent = copyText;
+              }, 1400);
+            } catch {}
+          });
+          wrapper.appendChild(btn);
+        });
+
+        const initialMermaidBlocks = Array.from(
+          prose.querySelectorAll('pre[data-language="mermaid"]'),
+        );
+        if (initialMermaidBlocks.length > 0) {
+          let mermaidMod = null;
+
+          const loadMermaid = async () => {
+            if (!mermaidMod) {
+              const mod = await import(
+                'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs'
+              );
+              mermaidMod = mod.default;
+            }
+            return mermaidMod;
+          };
+
+          const renderDiagrams = async (targets) => {
+            try {
+              const mermaid = await loadMermaid();
+              const isDark = document.documentElement.classList.contains('dark');
+              mermaid.initialize({
+                startOnLoad: false,
+                theme: isDark ? 'dark' : 'neutral',
+                fontFamily: 'JetBrains Mono, monospace',
+              });
+
+              for (const el of targets) {
+                const raw = el.getAttribute('data-mermaid-source') || el.textContent || '';
+                try {
+                  const id = 'mermaid-' + Math.random().toString(36).slice(2, 9);
+                  const { svg } = await mermaid.render(id, raw);
+                  if (el.tagName === 'PRE') {
+                    const wrapper = document.createElement('div');
+                    wrapper.className = 'mermaid-diagram';
+                    wrapper.setAttribute('data-mermaid-source', raw);
+                    wrapper.innerHTML = svg;
+                    el.replaceWith(wrapper);
+                  } else {
+                    el.innerHTML = svg;
+                  }
+                } catch (blockErr) {
+                  console.warn('Mermaid diagram skipped:', blockErr);
+                }
+              }
+            } catch (err) {
+              console.warn('Mermaid module unavailable:', err);
+            }
+          };
+
+          renderDiagrams(initialMermaidBlocks);
+
+          window.addEventListener('theme-changed', () => {
+            const rendered = Array.from(prose.querySelectorAll('[data-mermaid-source]'));
+            if (rendered.length > 0) {
+              renderDiagrams(rendered);
+            }
+          });
+        }
+      })();
+    </script>
+  </body>
+</html>

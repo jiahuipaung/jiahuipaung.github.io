@@ -1,0 +1,66 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import type { SeriesDefinition } from '@/config/series';
+import type { Lang } from '@/i18n/ui';
+import { formatDate, getUI, localePath } from '@/i18n/utils';
+import type { LocalizedItem } from '@/utils/content';
+
+interface Props {
+  lang: Lang;
+  series: SeriesDefinition;
+  posts: LocalizedItem<'writing'>[];
+}
+
+const { lang, series, posts } = Astro.props;
+const ui = getUI(lang);
+
+const orderedPosts = [...posts].sort((a, b) => {
+  const ao = a.entry.data.seriesOrder ?? 999;
+  const bo = b.entry.data.seriesOrder ?? 999;
+  if (ao !== bo) return ao - bo;
+  return a.entry.data.date.getTime() - b.entry.data.date.getTime();
+});
+---
+
+<BaseLayout lang={lang} title={series.title[lang]} description={series.description[lang]}>
+  <a
+    href={localePath(lang, '/writing')}
+    class="font-mono text-xs text-[var(--ink-muted)] transition-colors hover:text-[var(--ink)]"
+  >
+    ← {ui.writing.backToWriting}
+  </a>
+
+  <header class="mt-5 border-b border-[var(--border)] pb-6">
+    <h1 class="text-2xl font-semibold tracking-tight text-[var(--ink)]">{series.title[lang]}</h1>
+    <p class="mt-2 text-sm text-[var(--ink-secondary)]">{series.description[lang]}</p>
+  </header>
+
+  {
+    orderedPosts.length === 0 ? (
+      <p class="mt-8 font-mono text-xs text-[var(--ink-muted)]">{ui.writing.emptySeries}</p>
+    ) : (
+      <ol class="mt-8 space-y-4">
+        {orderedPosts.map((item, idx) => {
+          const d = item.entry.data;
+          const num = String(d.seriesOrder ?? idx + 1).padStart(2, '0');
+          return (
+            <li class="flex items-baseline gap-4">
+              <span class="font-mono text-xs text-[var(--ink-muted)]">{num}</span>
+              <div class="min-w-0 flex-1">
+                <a
+                  href={localePath(lang, `/writing/${item.slug}`)}
+                  class="text-[15px] text-[var(--ink)] transition-colors hover:text-[var(--accent)]"
+                >
+                  {d.title}
+                </a>
+                <span class="ml-3 font-mono text-xs text-[var(--ink-muted)]">
+                  {formatDate(d.date, lang)}
+                </span>
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+    )
+  }
+</BaseLayout>

@@ -1,0 +1,17 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { getUI } from '@/i18n/utils';
+
+const ui = getUI('zh');
+---
+
+<BaseLayout lang="zh" title="404" indexable={false} noindex={true} switchHrefOverride="/en">
+  <div class="py-16">
+    <h1 class="font-mono text-2xl font-semibold text-[var(--ink)]">{ui.notFound.title}</h1>
+    <p class="mt-2 text-sm text-[var(--ink-secondary)]">{ui.notFound.desc}</p>
+    <div class="mt-6 flex items-center gap-4 font-mono text-xs">
+      <a href="/" class="text-[var(--accent)] hover:underline">{ui.notFound.backHome} →</a>
+      <a href="/en" class="text-[var(--ink-muted)] hover:text-[var(--ink)]">English →</a>
+    </div>
+  </div>
+</BaseLayout>

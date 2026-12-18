@@ -1,0 +1,57 @@
+---
+import { SITE } from '@/config/site';
+import type { Lang } from '@/i18n/ui';
+import { getUI } from '@/i18n/utils';
+
+interface Props {
+  lang: Lang;
+  wide?: boolean;
+}
+
+const { lang, wide = false } = Astro.props;
+const ui = getUI(lang);
+const year = new Date().getFullYear();
+---
+
+<footer class="mt-20">
+  <div
+    class:list={[
+      'mx-auto flex flex-wrap items-center justify-between gap-4 border-t border-[var(--border)] px-5 py-8 font-mono text-xs text-[var(--ink-muted)] sm:px-6',
+      wide ? 'max-w-[960px]' : 'max-w-[720px]',
+    ]}
+  >
+    <span>© {year} {SITE.brand}</span>
+
+    <div class="flex items-center gap-4">
+      <a
+        href={SITE.links.github}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="transition-colors hover:text-[var(--ink)]"
+      >
+        GitHub
+      </a>
+      <a
+        href={SITE.links.linkedin}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="transition-colors hover:text-[var(--ink)]"
+      >
+        LinkedIn
+      </a>
+      {
+        SITE.links.email && (
+          <a
+            href={`mailto:${SITE.links.email}`}
+            class="transition-colors hover:text-[var(--ink)]"
+          >
+            Email
+          </a>
+        )
+      }
+      <a href="/rss.xml" class="transition-colors hover:text-[var(--ink)]">
+        {ui.footer.rss}
+      </a>
+    </div>
+  </div>
+</footer>

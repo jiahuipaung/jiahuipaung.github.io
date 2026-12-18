@@ -1,0 +1,57 @@
+---
+import { SITE } from '@/config/site';
+import type { Lang } from '@/i18n/ui';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const { enabled, repo, repoId, category, categoryId } = SITE.giscus;
+---
+
+{
+  enabled && repoId && categoryId && (
+    <section class="mt-14 border-t border-[var(--border)] pt-10" aria-label="Comments">
+      <div
+        id="giscus-container"
+        data-repo={repo}
+        data-repo-id={repoId}
+        data-category={category}
+        data-category-id={categoryId}
+        data-lang={lang === 'zh' ? 'zh-CN' : 'en'}
+      />
+      <script>
+        const container = document.getElementById('giscus-container');
+        if (container) {
+          const isDark = document.documentElement.classList.contains('dark');
+          const script = document.createElement('script');
+          script.src = 'https://giscus.app/client.js';
+          script.async = true;
+          script.crossOrigin = 'anonymous';
+          script.setAttribute('data-repo', container.dataset.repo || '');
+          script.setAttribute('data-repo-id', container.dataset.repoId || '');
+          script.setAttribute('data-category', container.dataset.category || '');
+          script.setAttribute('data-category-id', container.dataset.categoryId || '');
+          script.setAttribute('data-mapping', 'pathname');
+          script.setAttribute('data-strict', '0');
+          script.setAttribute('data-reactions-enabled', '1');
+          script.setAttribute('data-emit-metadata', '0');
+          script.setAttribute('data-input-position', 'top');
+          script.setAttribute('data-theme', isDark ? 'dark_dimmed' : 'light');
+          script.setAttribute('data-lang', container.dataset.lang || 'zh-CN');
+          container.appendChild(script);
+
+          window.addEventListener('theme-changed', (ev: Event) => {
+            const detail = (ev as CustomEvent<{ isDark: boolean }>).detail;
+            const iframe = document.querySelector<HTMLIFrameElement>('iframe.giscus-frame');
+            iframe?.contentWindow?.postMessage(
+              { giscus: { setConfig: { theme: detail.isDark ? 'dark_dimmed' : 'light' } } },
+              'https://giscus.app',
+            );
+          });
+        }
+      </script>
+    </section>
+  )
+}

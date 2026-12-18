@@ -1,0 +1,20 @@
+---
+import WritingDetailView from '@/views/WritingDetailView.astro';
+import { getLocalizedCollection } from '@/utils/content';
+
+export async function getStaticPaths() {
+  const items = await getLocalizedCollection('writing', 'zh');
+  return items.map((item, idx) => ({
+    params: { slug: item.slug },
+    props: {
+      item,
+      prev: idx < items.length - 1 ? items[idx + 1] : undefined,
+      next: idx > 0 ? items[idx - 1] : undefined,
+    },
+  }));
+}
+
+const { item, prev, next } = Astro.props;
+---
+
+<WritingDetailView lang="zh" item={item} prev={prev} next={next} />

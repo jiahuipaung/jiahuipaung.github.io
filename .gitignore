@@ -1,28 +1,9 @@
-# Dependencies
 node_modules/
-
-# Build output
 dist/
-dist-ssr/
-*.local
-
-# Editor / OS
-.DS_Store
-.idea/
-.vscode/
-*.swp
-*.swo
-
-# Logs
-*.log
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
-
-# Local tool state (not shared)
-.claude/
+.astro/
 .vercel/
-
-# Scratch / work-in-progress input dirs
-new-photo/
+.env
+.env.*
+!.env.example
+.DS_Store
+*.log

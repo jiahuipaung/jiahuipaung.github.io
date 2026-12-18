@@ -1,0 +1,110 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { OPEN_SOURCE } from '@/config/experience';
+import type { Lang } from '@/i18n/ui';
+import { getUI, localePath } from '@/i18n/utils';
+import { getLocalizedCollection } from '@/utils/content';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const ui = getUI(lang);
+const projects = await getLocalizedCollection('projects', lang);
+---
+
+<BaseLayout lang={lang} title={ui.projects.title}>
+  <h1 class="text-2xl font-semibold tracking-tight text-[var(--ink)]">{ui.projects.title}</h1>
+
+  <section class="mt-8">
+    <ul class="divide-y divide-[var(--border)] border-t border-[var(--border)]">
+      {
+        projects.map((item) => {
+          const d = item.entry.data;
+          return (
+            <li class="py-6">
+              <div class="flex flex-wrap items-baseline justify-between gap-2">
+                <a
+                  href={localePath(lang, `/projects/${item.slug}`)}
+                  class="text-base font-medium text-[var(--ink)] transition-colors hover:text-[var(--accent)]"
+                >
+                  {d.title}
+                </a>
+                <div class="flex items-center gap-3 font-mono text-xs text-[var(--ink-muted)]">
+                  <span>{d.period}</span>
+                  {d.repo && (
+                    <a
+                      href={d.repo}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="hover:text-[var(--ink)]"
+                    >
+                      {ui.projects.sourceCode} ↗
+                    </a>
+                  )}
+                  {d.demo && (
+                    <a
+                      href={d.demo}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="hover:text-[var(--ink)]"
+                    >
+                      {ui.projects.liveDemo} ↗
+                    </a>
+                  )}
+                </div>
+              </div>
+              <p class="mt-2 text-sm leading-relaxed text-[var(--ink-secondary)]">{d.tagline}</p>
+              <div class="mt-3 flex flex-wrap gap-2 font-mono text-[11px] text-[var(--ink-muted)]">
+                {d.stack.map((tech) => (
+                  <span>{tech}</span>
+                ))}
+              </div>
+            </li>
+          );
+        })
+      }
+    </ul>
+  </section>
+
+  {
+    OPEN_SOURCE.length > 0 && (
+      <section class="mt-12 border-t border-[var(--border)] pt-10">
+        <h2 class="text-sm font-semibold text-[var(--ink)]">{ui.projects.ossTitle}</h2>
+        <ul class="mt-5 space-y-4">
+          {OPEN_SOURCE.map((oss) => (
+            <li>
+              <div class="flex flex-wrap items-baseline justify-between gap-2">
+                <a
+                  href={oss.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="font-mono text-sm font-medium text-[var(--ink)] transition-colors hover:text-[var(--accent)]"
+                >
+                  {oss.repo} ↗
+                </a>
+                <span class="font-mono text-xs text-[var(--ink-muted)]">{oss.language}</span>
+              </div>
+              <p class="mt-1 text-sm text-[var(--ink-secondary)]">{oss.summary[lang]}</p>
+              {oss.links && oss.links.length > 0 && (
+                <div class="mt-2 flex flex-wrap gap-4 font-mono text-xs">
+                  {oss.links.map((l) => (
+                    <a
+                      href={l.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="text-[var(--accent)] hover:underline"
+                    >
+                      {l.label[lang]} ↗
+                    </a>
+                  ))}
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+      </section>
+    )
+  }
+</BaseLayout>

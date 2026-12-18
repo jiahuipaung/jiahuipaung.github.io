@@ -1,0 +1,16 @@
+---
+import LifeDetailView from '@/views/LifeDetailView.astro';
+import { getLocalizedCollection } from '@/utils/content';
+
+export async function getStaticPaths() {
+  const items = await getLocalizedCollection('life', 'zh');
+  return items.map((item) => ({
+    params: { slug: item.slug },
+    props: { item },
+  }));
+}
+
+const { item } = Astro.props;
+---
+
+<LifeDetailView lang="zh" item={item} />

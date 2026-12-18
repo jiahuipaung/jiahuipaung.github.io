@@ -1,0 +1,88 @@
+---
+import { render } from 'astro:content';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import TableOfContents from '@/components/TableOfContents.astro';
+import type { Lang } from '@/i18n/ui';
+import { getUI, localePath } from '@/i18n/utils';
+import type { LocalizedItem } from '@/utils/content';
+
+interface Props {
+  lang: Lang;
+  item: LocalizedItem<'projects'>;
+}
+
+const { lang, item } = Astro.props;
+const ui = getUI(lang);
+const d = item.entry.data;
+const { Content, headings } = await render(item.entry);
+const originalHref = localePath(item.sourceLang, `/projects/${item.slug}`);
+---
+
+<BaseLayout
+  lang={lang}
+  title={d.title}
+  description={d.tagline}
+  article={true}
+  wide={true}
+  indexable={!item.isFallback}
+  canonicalOverride={item.isFallback ? originalHref : undefined}
+>
+  <a
+    href={localePath(lang, '/projects')}
+    class="font-mono text-xs text-[var(--ink-muted)] hover:text-[var(--ink)]"
+  >
+    ← {ui.projects.backToList}
+  </a>
+
+  <header class="mt-5 max-w-3xl border-b border-[var(--border)] pb-6">
+    <h1 class="text-2xl font-semibold tracking-tight text-[var(--ink)] sm:text-3xl">{d.title}</h1>
+    <p class="mt-2.5 text-sm leading-relaxed text-[var(--ink-secondary)]">{d.tagline}</p>
+
+    <div class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-xs text-[var(--ink-muted)]">
+      <span>{d.period}</span>
+      <span>·</span>
+      <span>{d.stack.join(' / ')}</span>
+      {d.repo && (
+        <>
+          <span>·</span>
+          <a
+            href={d.repo}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="text-[var(--accent)] hover:underline"
+          >
+            {ui.projects.sourceCode} ↗
+          </a>
+        </>
+      )}
+      {d.demo && (
+        <a
+          href={d.demo}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="text-[var(--accent)] hover:underline"
+        >
+          {ui.projects.liveDemo} ↗
+        </a>
+      )}
+    </div>
+  </header>
+
+  {
+    item.isFallback && (
+      <div class="mt-5 flex max-w-3xl flex-wrap items-center justify-between gap-2 rounded border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5 text-xs text-[var(--ink-secondary)]">
+        <span>{ui.writing.fallbackNotice}</span>
+        <a href={originalHref} class="font-mono text-[var(--accent)] hover:underline">
+          {ui.writing.switchToOriginal} →
+        </a>
+      </div>
+    )
+  }
+
+  <div class="mt-8 grid gap-10 lg:grid-cols-[minmax(0,1fr)_200px]">
+    <article lang={item.sourceLang === 'zh' ? 'zh-CN' : 'en'} class="prose-blueprint min-w-0">
+      <Content />
+    </article>
+    <TableOfContents headings={headings} title={ui.writing.tocTitle} />
+  </div>
+</BaseLayout>

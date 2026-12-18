@@ -1,0 +1,211 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { SERIES_LIST } from '@/config/series';
+import type { Lang } from '@/i18n/ui';
+import { getUI, localePath } from '@/i18n/utils';
+import { getLocalizedCollection, type LocalizedItem } from '@/utils/content';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const ui = getUI(lang);
+const posts = await getLocalizedCollection('writing', lang);
+
+const tagCounts = new Map<string, number>();
+const seriesCounts = new Map<string, number>();
+const byYear = new Map<number, LocalizedItem<'writing'>[]>();
+
+for (const item of posts) {
+  const year = item.entry.data.date.getUTCFullYear();
+  const list = byYear.get(year) ?? [];
+  list.push(item);
+  byYear.set(year, list);
+
+  for (const t of item.entry.data.tags) {
+    tagCounts.set(t, (tagCounts.get(t) ?? 0) + 1);
+  }
+  if (item.entry.data.series) {
+    seriesCounts.set(item.entry.data.series, (seriesCounts.get(item.entry.data.series) ?? 0) + 1);
+  }
+}
+
+const years = Array.from(byYear.keys()).sort((a, b) => b - a);
+const allTags = Array.from(tagCounts.entries()).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+
+function formatMonthDay(date: Date): string {
+  const m = String(date.getUTCMonth() + 1).padStart(2, '0');
+  const d = String(date.getUTCDate()).padStart(2, '0');
+  return `${m}-${d}`;
+}
+---
+
+<BaseLayout lang={lang} title={ui.writing.title}>
+  <header class="pb-8">
+    <h1 class="text-2xl font-semibold tracking-tight text-[var(--ink)]">{ui.writing.title}</h1>
+
+    <!-- Compact Series Links -->
+    <div class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 font-mono text-xs text-[var(--ink-muted)]">
+      <span>{ui.writing.seriesSection}:</span>
+      {
+        SERIES_LIST.map((series) => (
+          <a
+            href={localePath(lang, `/writing/series/${series.slug}`)}
+            class="transition-colors hover:text-[var(--accent)]"
+          >
+            {series.title[lang]} ({seriesCounts.get(series.slug) ?? 0})
+          </a>
+        ))
+      }
+    </div>
+
+    <!-- Minimal Filter Controls -->
+    <div class="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border)] pt-4">
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button
+          type="button"
+          data-tag-filter="all"
+          aria-pressed="true"
+          class="filter-tag-btn rounded bg-[var(--surface-muted)] px-2 py-0.5 font-mono text-xs text-[var(--ink)] cursor-pointer"
+        >
+          {ui.writing.filterAllTags}
+        </button>
+        {
+          allTags.map(([tag, count]) => (
+            <button
+              type="button"
+              data-tag-filter={tag}
+              aria-pressed="false"
+              class="filter-tag-btn rounded px-2 py-0.5 font-mono text-xs text-[var(--ink-muted)] transition-colors hover:text-[var(--ink)] cursor-pointer"
+            >
+              #{tag} <span class="opacity-60">{count}</span>
+            </button>
+          ))
+        }
+      </div>
+
+      {
+        lang === 'en' && (
+          <button
+            type="button"
+            id="en-only-toggle"
+            aria-pressed="false"
+            class="inline-flex items-center gap-1.5 rounded border border-[var(--border)] px-2 py-0.5 font-mono text-xs text-[var(--ink-muted)] transition-colors hover:text-[var(--ink)] cursor-pointer"
+          >
+            <span id="en-only-dot" aria-hidden="true" class="h-1.5 w-1.5 rounded-full bg-[var(--ink-muted)]" />
+            <span>{ui.writing.englishOnlyToggle}</span>
+          </button>
+        )
+      }
+    </div>
+  </header>
+
+  <!-- Year-grouped cnbang-style archive -->
+  <div id="writing-archive" class="space-y-10">
+    {
+      years.map((year) => (
+        <section data-year-group>
+          <h2 class="font-mono text-sm font-medium text-[var(--ink-muted)]">{year}</h2>
+          <ul class="mt-4 space-y-3 border-l border-[var(--border)] pl-4">
+            {(byYear.get(year) ?? []).map((item) => {
+              const d = item.entry.data;
+              const fallbackBadge =
+                item.sourceLang === 'zh' ? ui.writing.zhOnlyBadge : ui.writing.enOnlyBadge;
+              return (
+                <li
+                  data-post-item
+                  data-tags={d.tags.join(',')}
+                  data-fallback={item.isFallback ? 'true' : 'false'}
+                  class="flex flex-col gap-0.5 sm:flex-row sm:items-baseline sm:gap-5"
+                >
+                  <time
+                    datetime={d.date.toISOString()}
+                    class="shrink-0 font-mono text-xs text-[var(--ink-muted)]"
+                  >
+                    {formatMonthDay(d.date)}
+                  </time>
+                  <a
+                    href={localePath(lang, `/writing/${item.slug}`)}
+                    class="inline-flex flex-wrap items-center gap-2 text-[15px] text-[var(--ink)] transition-colors hover:text-[var(--accent)]"
+                  >
+                    <span>{d.title}</span>
+                    {item.isFallback && (
+                      <span class="rounded border border-[var(--border)] px-1 font-mono text-[10px] text-[var(--ink-muted)]">
+                        {fallbackBadge}
+                      </span>
+                    )}
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ))
+    }
+  </div>
+
+  <p id="writing-empty-state" class="hidden py-10 font-mono text-xs text-[var(--ink-muted)]">
+    {ui.cmd.noResults}
+  </p>
+</BaseLayout>
+
+<script is:inline>
+  (function () {
+    let activeTag = 'all';
+    let enOnly = false;
+
+    const tagBtns = Array.from(document.querySelectorAll('.filter-tag-btn'));
+    const enToggle = document.getElementById('en-only-toggle');
+    const enDot = document.getElementById('en-only-dot');
+    const yearGroups = Array.from(document.querySelectorAll('[data-year-group]'));
+    const items = Array.from(document.querySelectorAll('[data-post-item]'));
+    const emptyEl = document.getElementById('writing-empty-state');
+
+    function applyFilter() {
+      let totalVisible = 0;
+      items.forEach((el) => {
+        const tags = (el.getAttribute('data-tags') || '').split(',').filter(Boolean);
+        const isFallback = el.getAttribute('data-fallback') === 'true';
+        const show = (activeTag === 'all' || tags.includes(activeTag)) && (!enOnly || !isFallback);
+        el.classList.toggle('hidden', !show);
+        if (show) totalVisible += 1;
+      });
+      yearGroups.forEach((group) => {
+        const hasVisible = group.querySelector('[data-post-item]:not(.hidden)') !== null;
+        group.classList.toggle('hidden', !hasVisible);
+      });
+      if (emptyEl) emptyEl.classList.toggle('hidden', totalVisible > 0);
+    }
+
+    tagBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeTag = btn.getAttribute('data-tag-filter') || 'all';
+        tagBtns.forEach((b) => {
+          const on = b === btn;
+          b.setAttribute('aria-pressed', String(on));
+          b.className = on
+            ? 'filter-tag-btn rounded bg-[var(--surface-muted)] px-2 py-0.5 font-mono text-xs text-[var(--ink)] cursor-pointer'
+            : 'filter-tag-btn rounded px-2 py-0.5 font-mono text-xs text-[var(--ink-muted)] transition-colors hover:text-[var(--ink)] cursor-pointer';
+        });
+        applyFilter();
+      });
+    });
+
+    if (enToggle) {
+      enToggle.addEventListener('click', () => {
+        enOnly = !enOnly;
+        enToggle.setAttribute('aria-pressed', String(enOnly));
+        enToggle.className = enOnly
+          ? 'inline-flex items-center gap-1.5 rounded border border-[var(--accent)] px-2 py-0.5 font-mono text-xs text-[var(--accent)] cursor-pointer'
+          : 'inline-flex items-center gap-1.5 rounded border border-[var(--border)] px-2 py-0.5 font-mono text-xs text-[var(--ink-muted)] transition-colors hover:text-[var(--ink)] cursor-pointer';
+        if (enDot) {
+          enDot.className = enOnly
+            ? 'h-1.5 w-1.5 rounded-full bg-[var(--accent)]'
+            : 'h-1.5 w-1.5 rounded-full bg-[var(--ink-muted)]';
+        }
+        applyFilter();
+      });
+    }
+  })();
+</script>

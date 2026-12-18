@@ -1,0 +1,189 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import CatCompanions from '@/components/CatCompanions';
+import { SITE } from '@/config/site';
+import { SERIES_LIST } from '@/config/series';
+import type { Lang } from '@/i18n/ui';
+import { formatDate, getUI, localePath } from '@/i18n/utils';
+import { getLocalizedCollection } from '@/utils/content';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const ui = getUI(lang);
+
+const [projects, writing] = await Promise.all([
+  getLocalizedCollection('projects', lang),
+  getLocalizedCollection('writing', lang),
+]);
+
+const seriesCountMap = new Map<string, number>();
+for (const item of writing) {
+  const s = item.entry.data.series;
+  if (s) seriesCountMap.set(s, (seriesCountMap.get(s) ?? 0) + 1);
+}
+---
+
+<BaseLayout lang={lang} indexable={false}>
+  <!-- Minimal Geek Intro -->
+  <section class="pb-12 pt-2">
+    <h1 class="text-2xl font-semibold tracking-tight text-[var(--ink)] sm:text-[28px]">
+      {SITE.name[lang]}
+    </h1>
+    <p class="mt-2 font-mono text-xs text-[var(--ink-secondary)] sm:text-[13px]">
+      {SITE.tagline[lang]}
+    </p>
+    <div class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-xs text-[var(--ink-muted)]">
+      <a
+        href={SITE.links.github}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="transition-colors hover:text-[var(--ink)]"
+      >
+        GitHub ↗
+      </a>
+      <a
+        href={SITE.links.linkedin}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="transition-colors hover:text-[var(--ink)]"
+      >
+        LinkedIn ↗
+      </a>
+      {
+        SITE.links.email && (
+          <a
+            href={`mailto:${SITE.links.email}`}
+            class="transition-colors hover:text-[var(--ink)]"
+          >
+            Email
+          </a>
+        )
+      }
+      <a href="/rss.xml" class="transition-colors hover:text-[var(--ink)]">
+        RSS
+      </a>
+    </div>
+  </section>
+
+  <!-- Writing (compact cnbang-style list) -->
+  <section class="border-t border-[var(--border)] py-10">
+    <div class="flex items-baseline justify-between">
+      <h2 class="text-sm font-semibold tracking-tight text-[var(--ink)]">
+        {ui.home.writingTitle}
+      </h2>
+      <a
+        href={localePath(lang, '/writing')}
+        class="font-mono text-xs text-[var(--ink-muted)] transition-colors hover:text-[var(--ink)]"
+      >
+        {ui.home.more} →
+      </a>
+    </div>
+
+    <ul class="mt-5 space-y-3">
+      {
+        writing.slice(0, 8).map((item) => {
+          const d = item.entry.data;
+          const fallbackBadge =
+            item.sourceLang === 'zh' ? ui.writing.zhOnlyBadge : ui.writing.enOnlyBadge;
+          return (
+            <li class="flex flex-col gap-0.5 sm:flex-row sm:items-baseline sm:gap-5">
+              <time
+                datetime={d.date.toISOString()}
+                class="shrink-0 font-mono text-xs text-[var(--ink-muted)]"
+              >
+                {formatDate(d.date, lang)}
+              </time>
+              <a
+                href={localePath(lang, `/writing/${item.slug}`)}
+                class="inline-flex flex-wrap items-center gap-2 text-[15px] text-[var(--ink)] transition-colors hover:text-[var(--accent)]"
+              >
+                <span>{d.title}</span>
+                {item.isFallback && (
+                  <span class="rounded border border-[var(--border)] px-1 py-0.2 font-mono text-[10px] text-[var(--ink-muted)]">
+                    {fallbackBadge}
+                  </span>
+                )}
+              </a>
+            </li>
+          );
+        })
+      }
+    </ul>
+  </section>
+
+  <!-- Series (compact namiai-inspired index) -->
+  <section class="border-t border-[var(--border)] py-10">
+    <h2 class="text-sm font-semibold tracking-tight text-[var(--ink)]">
+      {ui.home.seriesTitle}
+    </h2>
+    <div class="mt-5 grid gap-3 sm:grid-cols-3">
+      {
+        SERIES_LIST.map((series) => {
+          const count = seriesCountMap.get(series.slug) ?? 0;
+          return (
+            <a
+              href={localePath(lang, `/writing/series/${series.slug}`)}
+              class="group block rounded border border-[var(--border)] px-4 py-3.5 transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--surface)]"
+            >
+              <div class="flex items-baseline justify-between gap-2">
+                <span class="font-mono text-sm font-medium text-[var(--ink)] group-hover:text-[var(--accent)]">
+                  {series.title[lang]}
+                </span>
+                <span class="font-mono text-[11px] text-[var(--ink-muted)]">
+                  {count} {ui.home.postsUnit}
+                </span>
+              </div>
+              <p class="mt-1.5 text-xs leading-relaxed text-[var(--ink-muted)]">
+                {series.description[lang]}
+              </p>
+            </a>
+          );
+        })
+      }
+    </div>
+  </section>
+
+  <!-- Projects (shenlu.me-style clean rows) -->
+  <section class="border-t border-[var(--border)] pb-16 pt-10">
+    <div class="flex items-baseline justify-between">
+      <h2 class="text-sm font-semibold tracking-tight text-[var(--ink)]">
+        {ui.home.projectsTitle}
+      </h2>
+      <a
+        href={localePath(lang, '/projects')}
+        class="font-mono text-xs text-[var(--ink-muted)] transition-colors hover:text-[var(--ink)]"
+      >
+        {ui.home.more} →
+      </a>
+    </div>
+
+    <ul class="mt-5 space-y-5">
+      {
+        projects.map((item) => {
+          const d = item.entry.data;
+          return (
+            <li>
+              <div class="flex flex-wrap items-baseline justify-between gap-2">
+                <a
+                  href={localePath(lang, `/projects/${item.slug}`)}
+                  class="text-[15px] font-medium text-[var(--ink)] transition-colors hover:text-[var(--accent)]"
+                >
+                  {d.title}
+                </a>
+                <span class="font-mono text-xs text-[var(--ink-muted)]">{d.period}</span>
+              </div>
+              <p class="mt-1 text-sm leading-relaxed text-[var(--ink-secondary)]">
+                {d.tagline}
+              </p>
+            </li>
+          );
+        })
+      }
+    </ul>
+  </section>
+
+  <CatCompanions client:idle lang={lang} />
+</BaseLayout>
