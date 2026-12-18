@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://javenpang.vercel.app/sitemap-index.xml
+Sitemap: https://jiahuipaung.github.io/sitemap-index.xml

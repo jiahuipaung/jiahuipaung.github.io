@@ -59,8 +59,7 @@ draft: false              # 设为 true 时不会发布到线上
 
 ---
 
-## 三、Vercel 部署与自定义域名
+## 三、GitHub Pages 自动部署与自定义域名
 
-1. 将本仓库推送到 GitHub（可新建仓库，或覆盖推送到你原来的 `recul_garden` 仓库新分支/主分支）。
-2. 在 Vercel 中确认 Framework Preset 为 **Astro**（仓库内 `vercel.json` 已预配置 `buildCommand: "pnpm run build"` 与 `outputDirectory: "dist"`）。
-3. 购买个人域名后，在 Vercel Project → **Settings → Domains** 中绑定域名，并把 `astro.config.mjs`、`src/config/site.ts` 中的 `site` / `url` 以及 `public/robots.txt` 中的 `Sitemap:` 地址同步改为你的正式域名即可。
+1. 本仓库已通过 [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) 接入 **GitHub Pages**，推送至 `main` 分支后自动执行 `pnpm run build`（含类型检查、静态生成与 Pagefind 索引）并发布至 `https://jiahuipaung.github.io`。
+2. 如后续购买自定义域名，在 GitHub 仓库 **Settings → Pages → Custom domain** 填入域名，同时在 `public/CNAME` 写入域名，并把 `astro.config.mjs`、`src/config/site.ts` 中的 `site` / `url` 以及 `public/robots.txt` 中的 `Sitemap:` 地址同步改为你的正式域名即可。

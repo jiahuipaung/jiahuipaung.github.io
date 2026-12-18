@@ -20,7 +20,7 @@ export const SITE = {
     zh: '庞嘉辉（Javen）：Backend · Agent · Infra。',
     en: 'Jiahui Pang (Javen): Backend · Agent · Infra.',
   },
-  url: 'https://javenpang.vercel.app',
+  url: 'https://jiahuipaung.github.io',
   githubUsername: 'jiahuipaung',
   links: {
     github: 'https://github.com/jiahuipaung',
@@ -31,7 +31,7 @@ export const SITE = {
   },
   giscus: {
     enabled: false,
-    repo: 'jiahuipaung/recul_garden',
+    repo: 'jiahuipaung/jiahuipaung.github.io',
     repoId: '',
     category: 'Announcements',
     categoryId: '',
